@@ -1,0 +1,57 @@
+import { test, expect } from '@playwright/test';
+import path from 'node:path';
+
+test('real Excel import, estimates, filters and responsive layout', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Importera Excel', exact: true })).toBeVisible();
+  await expect(page.getByText('Hämtar din arbetsplats…')).toBeHidden();
+  await page.screenshot({ path: '/private/tmp/projektledaren-empty.png', fullPage: true });
+  await page.getByRole('button', { name: 'Importera Excel', exact: true }).click();
+  await page.getByLabel('Välj Excel-fil').setInputFiles(path.resolve('exempel/Timesheets approved per project (T2) (3).xlsx'));
+  await expect(page.getByText('Underlaget är klart att importera')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText('792 ASSA-rader', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /^(Importera underlaget|Ersätt tidunderlaget)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 30000 });
+  await expect(page.locator('.metric').first()).toContainText('2 320'.replace(' ', '\u00a0'));
+  await page.getByRole('button', { name: 'Visa alla projekt', exact: true }).click();
+  const data = await (await page.request.get('/api/dashboard')).json();
+  const order = data.workOrders[0];
+  await page.getByRole('button', { name: `Visa ${order.id}`, exact: true }).click();
+  await page.getByLabel('Estimat för hela workordern').fill('100,5');
+  await page.getByRole('button', { name: 'Spara estimat' }).click();
+  await expect(page.getByText('Estimatet är sparat.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Stäng workorder' }).click();
+  await page.reload();
+  await expect(page.getByText('Hämtar din arbetsplats…')).toBeHidden();
+  const saved = await (await page.request.get('/api/dashboard')).json();
+  expect(saved.workOrders.find((w: { key: string }) => w.key === order.key).estimate).toBe(100.5);
+
+  await page.getByRole('button', { name: 'Importera Excel', exact: true }).click();
+  await page.getByLabel('Välj Excel-fil').setInputFiles(path.resolve('exempel/Timesheets approved per project (T2) (3).xlsx'));
+  await page.getByRole('button', { name: 'Ersätt tidunderlaget' }).click();
+  await expect(page.getByText('Filen är redan inläst. Inga timmar har lagts till.')).toBeVisible({ timeout: 30000 });
+  expect((await (await page.request.get('/api/dashboard')).json()).workOrders.find((w: { key: string }) => w.key === order.key).estimate).toBe(100.5);
+  await page.getByLabel('Sök projekt eller workorder').fill('finns-ej-123');
+  await expect(page.getByText('Inga workorders matchar urvalet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Rensa alla filter' }).click();
+  await page.getByLabel('Från datum').fill('2026-10-01');
+  await expect(page.getByText('Timmar och diagram visar ditt urval.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Rensa', exact: true }).click();
+  if (await page.getByRole('button', { name: 'Stäng meddelande' }).isVisible()) await page.getByRole('button', { name: 'Stäng meddelande' }).click();
+  await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/projektledaren-desktop.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/projektledaren-mobile.png', fullPage: true, animations: 'disabled' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.getByRole('button', { name: 'Importhistorik', exact: true }).first().click();
+  await expect(page.getByText('Aktivt underlag', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+  // Do not leave a test estimate in the user's working data.
+  await page.request.patch('/api/estimates', { data: { key: order.key, hours: null } });
+});

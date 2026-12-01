@@ -1,0 +1,12 @@
+node_modules
+.next
+data
+backups
+exempel
+tests
+test-results
+playwright-report
+.env*
+.git
+.DS_Store
+*.tsbuildinfo

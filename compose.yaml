@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: projektledaren
+      POSTGRES_DB: projektledaren
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ange POSTGRES_PASSWORD i .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projektledaren -d projektledaren"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://projektledaren:${POSTGRES_PASSWORD}@db:5432/projektledaren
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  backup:
+    image: postgres:17-bookworm
+    profiles: ["backup"]
+    environment:
+      PGHOST: db
+      PGUSER: projektledaren
+      PGDATABASE: projektledaren
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Ange POSTGRES_PASSWORD i .env}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["umask 077; pg_dump --format=custom --file=/backups/projektledaren-$$(date +%Y%m%d-%H%M%S).dump"]
+volumes:
+  postgres-data:
