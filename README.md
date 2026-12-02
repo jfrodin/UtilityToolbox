@@ -66,7 +66,15 @@ Verifiera därefter importhistorik, timsummor och några estimat i en separat ap
 
 ### Uppdateringar
 
-Ta en backup, kopiera in ny kod och kör `docker compose up -d --build`. Datavolymen behålls. `/api/health` kontrollerar både app och databas. Första versionen skapar sina tabeller automatiskt; kommande schemaändringar behöver versionshanterade migreringar.
+Varje push till `main` startar ett [bygge i GitHub Actions](https://github.com/jfrodin/projektledaren/actions/workflows/build.yml). Bygget kör Docker Compose med en tom testdatabas och kontrollerar att startsidan och databasen svarar.
+
+Uppdateringen körs på jobbservern från samma katalog och med samma Compose-projektnamn som den befintliga installationen. Ta en backup och hämta filerna från den commit vars bygge gick igenom. Behåll serverns `.env` för att återanvända port, ursprung och databasinställningar. Kör sedan:
+
+```sh
+docker compose up -d --build --wait --wait-timeout 120
+```
+
+Compose återanvänder datavolymen för samma projektnamn. Kontrollera också startsidan från jobbnätet. `/api/health` kontrollerar både app och databas. Första versionen skapar sina tabeller automatiskt; kommande schemaändringar behöver versionshanterade migreringar.
 
 ## Förberett för UBW-API
 
