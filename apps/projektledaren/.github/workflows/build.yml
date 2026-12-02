@@ -1,0 +1,32 @@
+name: Bygg Projektledaren
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: projektledaren-ci
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Bygg och starta appen med en tom testdatabas
+        run: docker compose up --build --wait --wait-timeout 120
+
+      - name: Kontrollera startsidan och databasen
+        run: |
+          curl --fail --silent --show-error --max-time 10 --output /dev/null http://127.0.0.1:3000/
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/api/health
+
+      - name: Visa containerloggar vid fel
+        if: failure()
+        run: docker compose logs --no-color
