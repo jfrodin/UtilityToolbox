@@ -66,7 +66,7 @@ Verifiera därefter importhistorik, timsummor och några estimat i en separat ap
 
 ### Uppdateringar
 
-Varje push till `main` startar ett [bygge i GitHub Actions](https://github.com/jfrodin/knowit-utility-toolbox/actions/workflows/projektledaren.yml). Bygget kör Docker Compose med en tom testdatabas och kontrollerar att startsidan och databasen svarar.
+Varje push till `main` startar ett [bygge i GitHub Actions](https://github.com/jfrodin/UtilityToolbox/actions/workflows/projektledaren.yml). Bygget kör Docker Compose med en tom testdatabas och kontrollerar att startsidan och databasen svarar.
 
 Uppdateringen körs på jobbservern från samma katalog och med samma Compose-projektnamn som den befintliga installationen. Ta en backup och hämta filerna från den commit vars bygge gick igenom. Behåll serverns `.env` för att återanvända port, ursprung och databasinställningar. Kör sedan:
 

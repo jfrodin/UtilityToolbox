@@ -1,6 +1,6 @@
 # Planning Poker
 
-[Knowit Utility Toolbox](../../README.md) · [Releaser](https://github.com/jfrodin/knowit-utility-toolbox/releases)
+[Knowit Utility Toolbox](../../README.md) · [Releaser](https://github.com/jfrodin/UtilityToolbox/releases)
 
 En liten app för teamets refinement. Inga konton eller databas. Kör på en dator och dela ett slumpmässigt rum med kollegorna, även hemifrån via en tillfällig HTTPS-tunnel.
 
@@ -106,7 +106,7 @@ Produktionsappen använder en enda port för gränssnitt, HTTP-API och WebSocket
 
 ## GitHub och releaser
 
-Appen ingår i det privata repot `jfrodin/knowit-utility-toolbox`. Kollegor kan hämta färdiga ZIP-filer under **Releases** när de har åtkomst till repot. Sessionsfiler, lokala verktyg, byggen och ZIP-filer är git-ignorerade.
+Appen ingår i det privata repot `jfrodin/UtilityToolbox`. Kollegor kan hämta färdiga ZIP-filer under **Releases** när de har åtkomst till repot. Sessionsfiler, lokala verktyg, byggen och ZIP-filer är git-ignorerade.
 
 Vid push till `main` och vid pull requests kör GitHub Actions typkontroll, tester, produktionsbygge och API-test på Windows. En versionstagg, exempelvis `planning-poker-v0.1.2`, kör dessutom paketeringen på Windows, packar upp ZIP-filen och testar `Starta-lokalt.cmd` med den medföljande Node-versionen. Testet skapar ett rum, ansluter en deltagare och verifierar WebSocket utan att starta en publik tunnel.
 
