@@ -1,6 +1,6 @@
 # Planning Poker
 
-[Repo](https://github.com/jfrodin/planning-poker) · [Senaste release](https://github.com/jfrodin/planning-poker/releases/latest)
+[Knowit Utility Toolbox](../../README.md) · [Releaser](https://github.com/jfrodin/knowit-utility-toolbox/releases)
 
 En liten app för teamets refinement. Inga konton eller databas. Kör på en dator och dela ett slumpmässigt rum med kollegorna, även hemifrån via en tillfällig HTTPS-tunnel.
 
@@ -106,26 +106,23 @@ Produktionsappen använder en enda port för gränssnitt, HTTP-API och WebSocket
 
 ## GitHub och releaser
 
-Repot är privat under `jfrodin/planning-poker`. Kollegor kan hämta färdiga ZIP-filer under **Releases** när de har åtkomst till repot. Sessionsfiler, lokala verktyg, byggen och ZIP-filer är git-ignorerade.
+Appen ingår i det privata repot `jfrodin/knowit-utility-toolbox`. Kollegor kan hämta färdiga ZIP-filer under **Releases** när de har åtkomst till repot. Sessionsfiler, lokala verktyg, byggen och ZIP-filer är git-ignorerade.
 
-Vid push till `main` och vid pull requests kör GitHub Actions typkontroll, tester, produktionsbygge och API-test på Windows. En versionstagg, exempelvis `v0.1.2`, kör dessutom paketeringen på Windows, packar upp ZIP-filen och testar `Starta-lokalt.cmd` med den medföljande Node-versionen. Testet skapar ett rum, ansluter en deltagare och verifierar WebSocket utan att starta en publik tunnel.
+Vid push till `main` och vid pull requests kör GitHub Actions typkontroll, tester, produktionsbygge och API-test på Windows. En versionstagg, exempelvis `planning-poker-v0.1.2`, kör dessutom paketeringen på Windows, packar upp ZIP-filen och testar `Starta-lokalt.cmd` med den medföljande Node-versionen. Testet skapar ett rum, ansluter en deltagare och verifierar WebSocket utan att starta en publik tunnel.
 
 Om alla kontroller lyckas skapas en GitHub Release med Windows-paketet, en SHA-256-kontrollsumma och automatiska versionsanteckningar. GitHub använder workflowets inbyggda token; inget separat publiceringslösenord behövs. Versionsnumret i taggen måste matcha `package.json`.
 
-För en ny version, utgå från uppdaterad `main`:
+För en ny version, utgå från uppdaterad `main` och kör från `apps/planning-poker` i ett skal som Bash eller Zsh.
 
 ```sh
-npm version patch -m "Release v%s"
+npm version patch --no-git-tag-version
+version=$(node -p "require('./package.json').version")
+git add package.json package-lock.json
+git commit -m "Release Planning Poker v$version"
+git tag -a "planning-poker-v$version" -m "Planning Poker v$version"
 git push origin main --follow-tags
 ```
 
-Det uppdaterar `package.json` och låsfilen och skapar en commit och en versionstagg. Använd `npm version minor` för en större funktionsversion. Paketet får samma versionsnummer i filnamnet. Återanvänd inte en publicerad versionstagg; skapa en ny version för nästa ändring.
+Använd `npm version minor` med samma flagga för en större funktionsversion. Paketet får samma versionsnummer som `package.json`.
 
-Det första uppladdningssteget görs efter GitHub-inloggning. Exempel för ett nytt privat repo:
-
-```sh
-gh auth login
-gh repo create planning-poker --private --source=. --remote=origin --push
-```
-
-Arbetsflödena ligger i `.github/workflows`. Första releasen, `v0.1.1`, har byggts, paketerats och funktionstestats på Windows i GitHub Actions. GitHub Releases distribuerar paketet; själva planning poker-sessionen körs fortfarande på värdens dator.
+Arbetsflödena ligger i toolbox-repots `.github/workflows`. Tidigare Windows-paket finns under [Releases i det ursprungliga Planning Poker-repot](https://github.com/jfrodin/planning-poker/releases).

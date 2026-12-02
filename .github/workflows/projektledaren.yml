@@ -14,6 +14,9 @@ jobs:
     timeout-minutes: 15
     env:
       POSTGRES_PASSWORD: projektledaren-ci
+    defaults:
+      run:
+        working-directory: apps/projektledaren
     steps:
       - uses: actions/checkout@v6
         with:

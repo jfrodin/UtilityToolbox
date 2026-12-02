@@ -1,8 +1,8 @@
-name: Windows release
+name: Planning Poker Windows-release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['planning-poker-v*']
 
 permissions:
   contents: read
@@ -17,18 +17,22 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    defaults:
+      run:
+        working-directory: apps/planning-poker
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: apps/planning-poker/package-lock.json
       - name: Check version tag
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
-          if ($env:GITHUB_REF_NAME -ne "v$version") {
-            throw "Taggen måste vara v$version för detta package.json."
+          if ($env:GITHUB_REF_NAME -ne "planning-poker-v$version") {
+            throw "Taggen måste vara planning-poker-v$version för detta package.json."
           }
       - run: npm ci
       - run: npm run check
@@ -47,5 +51,5 @@ jobs:
           $zip = "outputs/planning-poker-windows-x64-$version.zip"
           $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
           "$sum  $(Split-Path -Leaf $zip)" | Set-Content -Encoding ascii -LiteralPath "$zip.sha256"
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --verify-tag --generate-notes --title "Planning Poker $env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --verify-tag --generate-notes --title "Planning Poker v$version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
